@@ -1,0 +1,189 @@
+@model GesEmpAspNet.ViewModels.EmployeListViewModel
+@using GesEmpAspNet.ViewModels
+@using System.Collections.Generic
+
+@{
+    ViewData["Title"] = "Liste des Employes";
+    var isAdmin = User.IsInRole("Admin"); 
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            Liste des Employes
+            @if (Model.Departement != null)
+            {
+                @: du Departement @Model.Departement.Name
+            }
+        </h2>
+
+        @if (isAdmin)
+        {
+            <a asp-controller="Employe"
+               asp-action="Add"
+               class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i> Nouveau Employe
+            </a>
+        }
+    </div>
+
+    <!-- Filtres et recherche -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form asp-action="List"
+                  asp-controller="Employe"
+                  method="get"
+                  class="row g-3">
+
+                
+                @if (Model.Departement != null)
+                {
+                    <input type="hidden" name="idDept" value="@Model.Departement.Id" />
+                }
+
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <input asp-for="Search.Numero" class="form-control" placeholder="Numéro" />
+                    </div>
+                </div>
+
+                <div class="col-md-3">
+                  
+                    <select asp-for="Search.IsArchived" class="form-select">
+                        <option value="">Tous</option>
+                        <option value="false">Actifs</option>
+                        <option value="true">Archivés</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <select asp-for="Search.DepartementId"
+                            class="form-select"
+                            asp-items="ViewBag.Departements">
+                        <option value="">Tous les départements</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="fas fa-search"></i> Rechercher
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <!-- Liste des Employes -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+
+            @if (Model.Employes != null && Model.Employes.Any())
+            {
+                @* Messages flash *@
+                @if (TempData["success"] != null)
+                {
+                    <div class="alert alert-success" role="alert">
+                        @TempData["success"]
+                    </div>
+                }
+
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                
+                                <th>Numero</th>
+                                <th>Nom et Prenom</th>
+                                <th>Telephone</th>
+                                <th>Date Embauche</th>
+                                <th>Departement</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var employe in Model.Employes)
+                        {
+                            <tr>
+                                <td>@employe.Numero</td>
+                                <td>@employe.NomComplet</td>
+                                <td>@employe.Telephone</td>
+                                <td>@(employe.EmbaucheAt?.ToString("dd/MM/yyyy"))</td>
+                                <td>@employe.DepartementName</td>
+                                <td>
+                                    @if (employe.IsArchived)
+                                    {
+                                        <span class="badge bg-secondary">Archivé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a href="#" class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye"></i> Detail
+                                        </a>
+                                        <a href="#" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </a>
+                                        <a href="#" class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i> Archiver
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+
+                @* Pagination avec conservation des filtres *@
+                
+                    var queryParams = new Dictionary<string, string?>();
+
+                    if (Model.Search != null)
+                    {
+                        queryParams["numero"] = Model.Search.Numero;
+                        queryParams["departementId"] = Model.Search.DepartementId?.ToString();
+                        queryParams["isArchived"] = Model.Search.IsArchived?.ToString();
+                    }
+
+                    if (Model.Departement != null)
+                    {
+                        queryParams["idDept"] = Model.Departement.Id.ToString();
+                    }
+                
+
+                @await Html.PartialAsync(
+                    "_Pagination",
+                    new PaginationViewModel
+                    {
+                        NbrePage = Model.NbrePage,
+                        PageEncours = Model.PageEncours,
+                        ActionName = "List",
+                        ControllerName = "Employe",
+                        QueryParams = queryParams
+                    }
+                )
+            }
+            else
+            {
+                @if (Model.Departement != null)
+                {
+                    <div class="alert alert-danger" role="alert">
+                        La liste des Employes est vide
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-danger" role="alert">
+                        Le Departement n'existe pas
+                    </div>
+                }
+            }
+        </div>
+    </div>
+</div>

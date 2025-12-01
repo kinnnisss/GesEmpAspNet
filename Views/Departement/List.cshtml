@@ -1,0 +1,136 @@
+@model GesEmpAspNet.ViewModels.DepartementListViewModel
+@using GesEmpAspNet.ViewModels
+
+@{
+    ViewData["Title"] = "Liste des Departements";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Liste des Departements</h1>
+    </div>
+
+    <!-- Messages flash -->
+    @if (TempData["success"] != null)
+    {
+        <div class="alert alert-success" role="alert">
+            @TempData["success"]
+        </div>
+    }
+ 
+
+    <!-- Enregistrement d'un Departement -->
+    <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+
+        @if (TempData["success"] != null)
+        {
+            <div class="alert alert-success">@TempData["success"]</div>
+        }
+
+        @if (TempData["error"] != null)
+        {
+            <div class="alert alert-danger">@TempData["error"]</div>
+        }
+
+        <form asp-action="Create" asp-controller="Departement" method="post" class="row g-3">
+
+            <div class="col-md-6">
+                <input type="text"
+                       name="Name"
+                       class="form-control"
+                       placeholder="Nom du département"
+                       required />
+            </div>
+
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-secondary">
+                    Enregistrer
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+
+    <!-- Liste des Departements -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="table-responsive">
+                @if (Model.Departements != null && Model.Departements.Any())
+                {
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Nbre Employe</th>
+                                <th>Date Creation</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var departement in Model.Departements)
+                        {
+                            <tr>
+                                <td>@departement.Id</td>
+                                <td>@departement.Name</td>
+                                <td>
+                                    <span class="badge bg-primary">
+                                        @departement.NombreEmployes
+                                    </span>
+                                </td>
+                                <td>
+                                    @departement.CreatedAt.ToString("dd/MM/yyyy")
+                                </td>
+                                <td>
+                                    
+                                    @if (departement.IsArchived)
+                                    {
+                                        <span class="badge bg-secondary">Archivé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group">
+                                        <a asp-controller="Employe"
+                                           asp-action="List"
+                                           asp-route-idDept="@departement.Id"
+                                           class="btn btn-sm btn-primary">
+                                            <i class="fas fa-eye"></i> Employes
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="alert alert-danger" role="alert">
+                        La liste de departement est vide
+                    </div>
+                }
+            </div>
+
+            @await Html.PartialAsync(
+                "_Pagination",
+                new PaginationViewModel
+                {
+                    NbrePage = Model.NbrePage,
+                    PageEncours = Model.PageEncours,
+                    ActionName = "List",
+                    ControllerName = "Departement",
+                    QueryParams = new Dictionary<string, string?>()
+                   
+                }
+            )
+        </div>
+    </div>
+</div>

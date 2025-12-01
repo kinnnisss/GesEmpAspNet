@@ -1,0 +1,73 @@
+@model GesEmpAspNet.ViewModels.PaginationViewModel
+@using System.Collections.Generic
+
+@if (Model.NbrePage > 0)
+{
+    
+    var baseRouteValues = new Dictionary<string, string>();
+
+    if (Model.QueryParams != null)
+    {
+        foreach (var kvp in Model.QueryParams)
+        {
+            if (!string.IsNullOrEmpty(kvp.Key) && !string.IsNullOrEmpty(kvp.Value))
+            {
+                baseRouteValues[kvp.Key] = kvp.Value!;
+            }
+        }
+    }
+
+    var controllerName = Model.ControllerName ?? (string?)ViewContext.RouteData.Values["controller"] ?? "";
+
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            @{
+                // Lien "Précédent"
+                var prevDisabled = Model.PageEncours <= 1;
+                var prevRoute = new Dictionary<string, string>(baseRouteValues);
+                prevRoute["page"] = (Model.PageEncours - 1).ToString();
+            }
+            <li class="page-item @(prevDisabled ? "disabled" : "")">
+                <a class="page-link"
+                   asp-action="@Model.ActionName"
+                   asp-controller="@controllerName"
+                   asp-all-route-data="prevRoute"
+                   tabindex="-1"
+                   aria-disabled="@(prevDisabled ? "true" : "false")">
+                    Précédent
+                </a>
+            </li>
+
+            @for (var index = 1; index <= Model.NbrePage; index++)
+            {
+                var isActive = Model.PageEncours == index;
+                var pageRoute = new Dictionary<string, string>(baseRouteValues);
+                pageRoute["page"] = index.ToString();
+
+                <li class="page-item @(isActive ? "active" : "")">
+                    <a class="page-link"
+                       asp-action="@Model.ActionName"
+                       asp-controller="@controllerName"
+                       asp-all-route-data="pageRoute">
+                        @index
+                    </a>
+                </li>
+            }
+
+            @{
+                // Lien "Suivant"
+                var nextDisabled = Model.PageEncours >= Model.NbrePage;
+                var nextRoute = new Dictionary<string, string>(baseRouteValues);
+                nextRoute["page"] = (Model.PageEncours + 1).ToString();
+            }
+            <li class="page-item @(nextDisabled ? "disabled" : "")">
+                <a class="page-link @(nextDisabled ? "disabled" : "")"
+                   asp-action="@Model.ActionName"
+                   asp-controller="@controllerName"
+                   asp-all-route-data="nextRoute">
+                    Suivant
+                </a>
+            </li>
+        </ul>
+    </nav>
+}
